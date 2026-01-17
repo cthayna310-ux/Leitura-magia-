@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Magia da Leitura</title>
+<style>
+body { 
+  font-family: "Comic Sans MS", cursive; 
+  background: linear-gradient(to top, #a8edea, #fed6e3); 
+  text-align: center; padding: 20px; 
+}
+h1 { color: #8e44ad; font-size: 2.5em; margin-bottom: 5px; }
+.game-section { 
+  margin: 20px auto; 
+  padding: 20px; 
+  border-radius: 15px; 
+  background: rgba(255,255,255,0.85); 
+  width: 90%; max-width: 500px; 
+}
+.btn { 
+  font-size: 2em; padding: 15px 20px; margin: 10px; 
+  background: #8e44ad; color: white; border:none; border-radius: 8px; cursor: pointer; 
+}
+.btn:hover { background: #732d91; }
+#letters button, #words button, #phrase-buttons button { width: 80px; }
+#phrase-word { font-size: 1.8em; margin-top: 10px; }
+.star { font-size: 2em; color: gold; margin-bottom: 10px; }
+#mascote { width: 100px; animation: float 2s infinite alternate; margin-bottom: 10px; }
+@keyframes float { 0% { transform: translateY(0px); } 100% { transform: translateY(-10px); } }
+.confetti { position: fixed; width: 10px; height: 10px; background: gold; top: 0; left: 0; border-radius: 50%; pointer-events: none; animation: fall linear forwards; }
+@keyframes fall { 0% { transform: translateY(0); opacity:1; } 100% { transform: translateY(600px); opacity:0; } }
+</style>
+</head>
+<body>
+
+<h1>✨ Magia da Leitura ✨</h1>
+<img id="mascote" src="https://i.ibb.co/3kPtXkB/mascote.png" alt="Mascote mágico">
+
+<div id="stars" class="star"></div>
+
+<div id="phase1" class="game-section">
+  <h2>🧙‍♂️ Fase 1: Letras Mágicas</h2>
+  <p>Toque na letra <strong id="target-letter"></strong></p>
+  <div id="letters"></div>
+</div>
+
+<div id="phase2" class="game-section" style="display:none;">
+  <h2>🔤 Fase 2: Palavras Encantadas</h2>
+  <p>Misture as letras para formar: <strong id="target-word"></strong></p>
+  <div id="words"></div>
+  <div id="phrase-word"></div>
+</div>
+
+<div id="phase3" class="game-section" style="display:none;">
+  <h2>📖 Fase 3: Frases Encantadas</h2>
+  <p>Monte a frase:</p>
+  <div id="phrase-word"></div>
+  <div id="phrase-buttons"></div>
+</div>
+
+<script>
+// Função TTS
+function speak(text) {
+  const msg = new SpeechSynthesisUtterance(text);
+  msg.lang = 'pt-BR';
+  window.speechSynthesis.speak(msg);
+}
+
+// Estrelas e confete
+let starsCount = 0;
+function addStar() {
+  starsCount++;
+  document.getElementById("stars").innerText = "✨".repeat(starsCount);
+  spawnConfetti();
+}
+function spawnConfetti() {
+  for(let i=0;i<20;i++){
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random()*window.innerWidth+'px';
+    c.style.background = ['#f1c40f','#e74c3c','#2ecc71','#3498db'][Math.floor(Math.random()*4)];
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(),2000);
+  }
+}
+
+// Fase 1: Letras
+const letters = "ABCDEFGHIJ".split("");
+let phase1Target = "";
+function startPhase1() {
+  const targetIndex = Math.floor(Math.random() * letters.length);
+  phase1Target = letters[targetIndex];
+  document.getElementById("target-letter").innerText = phase1Target;
+  speak("Encontre a letra " + phase1Target);
+
+  const container = document.getElementById("letters");
+  container.innerHTML = "";
+  letters.sort(() => 0.5 - Math.random()).forEach(l => {
+    const btn = document.createElement("button");
+    btn.className = "btn";
+    btn.innerText = l;
+    btn.onclick = () => {
+      speak(l);
+      if (l === phase1Target) {
+        alert("🎉 Acertou!");
+        addStar();
+        document.getElementById("phase1").style.display = "none";
+        startPhase2();
+      } else {
+        speak("Quase! Tente de novo!");
+      }
+    };
+    container.appendChild(btn);
+  });
+}
+startPhase1();
+
+// Fase 2: Palavras
+const words = ["GATO","SOL","LUA"];
+let phase2Target = "";
+function startPhase2() {
+  document.getElementById("phase2").style.display = "block";
+  phase2Target = words[Math.floor(Math.random() * words.length)];
+  document.getElementById("target-word").innerText = phase2Target;
+
+  const container = document.getElementById("words");
+  const phraseWordEl = document.getElementById("phrase-word");
+  container.innerHTML = ""; phraseWordEl.innerText = "";
+  const shuffled = phase2Target.split("").sort(() => 0.5 - Math.random());
+
+  shuffled.forEach(ltr => {
+    const btn = document.createElement("button");
+    btn.className = "btn"; btn.innerText = ltr;
+    btn.onclick = () => {
+      phraseWordEl.innerText += ltr; btn.disabled = true;
+      if (phraseWordEl.innerText.length === phase2Target.length) {
+        if (phraseWordEl.innerText === phase2Target) {
+          alert("🎉 Palavra correta!");
+          speak(phase2Target);
+          addStar();
+          document.getElementById("phase2").style.display = "none";
+          startPhase3();
+        } else {
+          alert("😃 Quase! Tente novamente.");
+          phraseWordEl.innerText = "";
+          startPhase2();
+        }
+      }
+    };
+    container.appendChild(btn);
+  });
+}
+
+// Fase 3: Frases
+const phrases = [
+  ["O","GATO","CORRE"],
+  ["A","LUA","BRILHA"],
+  ["O","SOL","RI"]
+];
+function startPhase3() {
+  document.getElementById("phase3").style.display = "block";
+  const chosen = phrases[Math.floor(Math.random()*phrases.length)];
+  const shuffled = [...chosen].sort(() => 0.5 - Math.random());
+
+  const phraseButtons = document.getElementById("phrase-buttons");
+  const phraseWordEl = document.getElementById("phrase-word");
+  phraseButtons.innerHTML = ""; phraseWordEl.innerText = "";
+
+  shuffled.forEach(w => {
+    const btn = document.createElement("button");
+    btn.className = "btn";
+    btn.innerText = w;
+    btn.onclick = () => {
+      phraseWordEl.innerText += w + " ";
+      btn.disabled = true;
+
+      const formed = phraseWordEl.innerText.trim().split(" ");
+      if (formed.length === chosen.length) {
+        if (formed.join(" ") === chosen.join(" ")) {
+          alert("🎉 Frase correta!");
+          speak(chosen.join(" "));
+          addStar();
+        } else {
+          alert("😃 Tente novamente!");
+        }
+        phraseButtons.innerHTML = "";
+      }
+    };
+    phraseButtons.appendChild(btn);
+  });
+}
+</script>
+</body>
+</html>
